@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi Planificador</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0a0a0a">
+<meta name="claude:search" content="Planificador de trabajo en negro y dorado, pensado para tablet. Tiene pantalla de hoy, mes, semana, tareas repetidas con prioridad y hora, compras por proveedor, metas semanales y pizarra de notas.">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark;--bg:#0a0a0a;--card:#151515;--tx:#fff;--soft:#d9d9d9;--ac:#c2a97f;--ln:#2e2a23}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--tx);font:16px Montserrat,system-ui,sans-serif}
+#app{max-width:1300px;margin:auto;padding:16px;display:grid;gap:16px}
+@media(min-width:900px){#app{grid-template-columns:190px minmax(0,1fr)}#tabs{flex-direction:column;align-self:start;position:sticky;top:16px}.dos{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+h1{font-size:20px;margin:0 0 8px;color:var(--ac);letter-spacing:1px}h2{font-size:22px;margin:4px 0;text-transform:capitalize}h3{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--ac);border-bottom:1px solid var(--ln);padding-bottom:6px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;min-height:46px}
+button{cursor:pointer;transition:.2s}button:active{transform:scale(.95)}.on{background:var(--ac);color:#0a0a0a;font-weight:600;border-color:var(--ac)}
+input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.row input[type=text]{flex:1;min-width:160px}
+.dos{display:grid;gap:16px}
+.it{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:12px;padding:8px 10px;margin:6px 0;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.it span{flex:1;overflow-wrap:anywhere}.it small{display:block;color:var(--soft);opacity:.7}.urg{border-color:var(--ac);background:#2a2318}.hecha span{text-decoration:line-through;opacity:.45}
+.bar{height:10px;background:var(--ln);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .5s}
+#mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#mes>b{color:var(--ac);text-align:center}
+.d{background:var(--card);border:1px solid var(--ln);border-radius:10px;min-height:76px;padding:6px;cursor:pointer}.d.sel{border:2px solid var(--ac)}.d.hoy b{background:var(--ac);color:#000;border-radius:9px;padding:0 6px}
+.d em{display:block;margin-top:8px;font-style:normal;color:var(--ac);font-size:12px}
+#pizarra{position:relative;height:max(520px,calc(100vh - 150px));border:10px solid #3a2c1c;border-radius:14px;overflow:hidden;background:radial-gradient(#0003 1px,transparent 2px) 0 0/9px 9px,#a98456}
+.n{position:absolute;width:180px;padding:6px 10px;background:#f3e6c8;color:#111;box-shadow:3px 8px 14px #0007;border-radius:3px}
+.n header{display:flex;justify-content:space-between;cursor:grab;touch-action:none}.n textarea{width:100%;height:120px;border:0;background:none;color:#111;font:15px Montserrat,sans-serif;resize:none}.n button{background:none;border:0;color:#111;min-height:32px;padding:2px 8px}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:#111;border:1px solid var(--ln);border-radius:18px;padding:18px;margin:8px 0 20px}.panel .ancho{grid-column:1/-1}.panel label{display:grid;gap:6px;font-size:13px;color:var(--soft)}.panel input,.panel select{width:100%;min-width:0;min-height:52px}.panel button{min-height:52px}
+@media(min-width:700px){.panel{grid-template-columns:repeat(4,minmax(0,1fr))}.panel #urg{grid-column:1}.panel #add{grid-column:3/-1}}
+#tabs{gap:12px}#tabs button{min-height:54px;text-align:left}.row{gap:14px;margin:16px 0}.it{gap:14px;padding:14px;margin:10px 0}.it button{margin-left:4px}.dos{gap:28px}h3{margin-top:24px}
+[hidden]{display:none!important}
+</style></head><body><div id="app">
+<nav id="tabs"><h1>PLANIFICADOR</h1><button data-v="hoy" class="on">✦ Hoy</button><button data-v="mes">Mes</button><button data-v="sem">Semana</button><button data-v="met">Metas</button><button data-v="piz">Pizarra</button></nav>
+<main><div id="estado">Cargando…</div>
+<section id="tareas">
+<div class="panel"><label class="ancho">Nueva tarea<input type="text" id="txt" placeholder="¿Qué hay que hacer?"></label><label>Fecha<input type="date" id="fecha"></label><label>Hora<input type="time" id="hora"></label><label>Tema<select id="tema"><option>Compras<option>Proveedores<option>Pagos<option>Trabajo<option>Personal</select></label><label>Repetir<select id="rep"><option value="">Una vez<option value="w">Cada semana<option value="m">Cada mes</select></label><button id="urg">★ Urgente</button><button id="add" class="on">+ Agregar tarea</button></div>
+<div class="row"><input type="text" id="q" placeholder="🔍 Buscar tarea"></div>
+<div class="row" id="nav"><button id="ant">◀</button><button id="hoyb">Hoy</button><button id="sig">▶</button></div></section>
+<div class="row" id="gbar"><small id="gs">Conectando con Google Calendar…</small><button id="gr">↻ Actualizar</button></div>
+<section id="v"></section>
+<section id="met" hidden><h2>Metas de esta semana</h2><div class="row"><input type="text" id="meta" placeholder="Una meta (máximo 3)"><button id="addm" class="on">Agregar</button></div><div id="lm"></div></section>
+<section id="piz" hidden><div class="row"><button id="nn" class="on">+ Nota</button></div><div id="pizarra"></div></section>
+</main></div><script>
+const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),dia=s=>new Date(s+'T12:00'),mas=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+let items={},col=null,vista='hoy',sel=dia(iso(new Date())),listo=false,urg=false;
+function local(){try{return JSON.parse(localStorage.getItem('plan'))||{}}catch(e){return{}}}
+const guarda=()=>{if(!col)try{localStorage.setItem('plan',JSON.stringify(items))}catch(e){}},fallo=()=>$('estado').textContent='⚠️ No se pudo guardar el último cambio.';
+function save(id,o){if(!listo)return;items[id]=o;guarda();if(col)col.doc(id).set(o).catch(fallo);render()}
+function del(id){const o=items[id];if(o&&o.g)gcall('delete_event',{eventId:o.g,notificationLevel:'NONE'}).catch(gfallo);delete items[id];guarda();if(col)col.doc(id).delete().catch(fallo);render()}
+const nuevo=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),de=k=>Object.entries(items).filter(e=>e[1].k===k);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(t,f){const b=el('button','',t);b.onclick=f;return b}
+function toca(o,d){const f=iso(d);if(!o.r)return o.f===f;if(f<o.f)return false;const a=dia(o.f);return o.r==='w'?a.getDay()===d.getDay():d.getDate()===Math.min(a.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate())}
+const hecha=(o,f)=>o.r?!!(o.dn||{})[f]:!!o.ok;
+const del_dia=d=>de('t').filter(e=>toca(e[1],d)).sort((a,b)=>(b[1].p?1:0)-(a[1].p?1:0)||(a[1].h||'99').localeCompare(b[1].h||'99'));
+function borra(id){const b=btn('✕',()=>{if(b.textContent==='✕')b.textContent='¿Borrar?';else del(id)});return b}
+function check(v,f){const c=el('input');c.type='checkbox';c.checked=v;c.onchange=()=>f(c.checked);return c}
+function fila([id,o],d,verFecha){const f=iso(d),ok=hecha(o,f),r=el('div','it'+(o.p?' urg':'')+(ok?' hecha':'')),s=el('span','',(o.p?'★ ':'')+o.x);
+s.append(el('small','',[verFecha&&d.toLocaleDateString('es',{day:'numeric',month:'short'}),o.h,o.t,o.r==='w'?'↻ semanal':o.r==='m'?'↻ mensual':''].filter(Boolean).join(' · ')));
+r.append(check(ok,v=>save(id,o.r?{...o,dn:{...o.dn,[f]:v}}:{...o,ok:v})),s);
+if(!o.r&&!ok)r.append(btn('↷ Día sig.',()=>{const n={...o,f:iso(mas(d,1))};save(id,n);if(n.g)gcall('update_event',{eventId:n.g,...cuando(n),notificationLevel:'NONE'}).catch(gfallo)}));
+if(mcp&&!o.g&&!ok){const b=btn('↥ Google',()=>{b.disabled=true;envia(id)});r.append(b)}
+r.append(borra(id));return r}
+function bloque(t,filas,vacio){const b=el('div');b.append(el('h3','',t),...filas);if(!filas.length)b.append(el('small','',vacio||'Nada por aquí'));return b}
+function avance(t,pares){const n=pares.filter(x=>x).length,p=pares.length?Math.round(100*n/pares.length):0,b=el('div'),bar=el('div','bar'),i=el('i');i.style.width=p+'%';bar.append(i);b.append(el('p','',t+': '+n+' de '+pares.length+' ('+p+'%)'),bar);return b}
+const lista=d=>[...del_dia(d).map(e=>fila(e,d)),...gfilas(d)];
+const S='Google Calendar 3a7acbcd';let mcp=null,gev=[],desde=new Date(0),hasta=new Date(0),turno=0;
+async function gcall(t,a){if(!mcp)throw{code:'sin conexión'};const x=(await mcp.callTool(S,t,a)).payload;return typeof x==='string'&&x[0]==='{'?JSON.parse(x):x}
+const gfallo=e=>$('gs').textContent='⚠️ Google Calendar no respondió ('+(e&&e.code||'error')+'). Revisa en tu calendario si el cambio se hizo.';
+function cuando(o){const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(!o.h)return{allDay:true,startTime:o.f+'T00:00:00',endTime:iso(mas(dia(o.f),1))+'T00:00:00',timeZone:z};const h=+o.h.slice(0,2);return{allDay:false,startTime:o.f+'T'+o.h+':00',endTime:o.f+'T'+(h<23?p2(h+1)+o.h.slice(2):'23:59')+':00',timeZone:z}}
+function regla(o){if(o.r==='w')return['RRULE:FREQ=WEEKLY'];const n=+o.f.slice(8);return['RRULE:FREQ=MONTHLY'+(n>28?';BYMONTHDAY='+Array.from({length:n-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1':'')]}
+async function envia(id){const o=items[id];if(!o||o.g)return;try{const ev=await gcall('create_event',{summary:o.x,...cuando(o),...(o.r?{recurrenceData:regla(o)}:{}),notificationLevel:'NONE'});const g=ev&&ev.id;if(!g)throw{code:'sin respuesta'};if(items[id])save(id,{...items[id],g});else await gcall('delete_event',{eventId:g,notificationLevel:'NONE'});carga()}catch(e){gfallo(e);render()}}
+const ini=e=>e.start.date||iso(new Date(e.start.dateTime)),hm=e=>e.start.date?'':new Date(e.start.dateTime).toTimeString().slice(0,5);
+const ligado=e=>de('t').some(([,o])=>o.g&&(o.g===e.id||o.g===e.recurringEventId||e.id.startsWith(o.g+'_')));
+const gdia=d=>{const f=iso(d);return gev.filter(e=>(e.start.date?f>=e.start.date&&f<e.end.date:ini(e)===f)&&!ligado(e))};
+function gfila(e){const r=el('div','it'),sp=el('span','',e.summary||'(sin título)');r.style.borderLeftColor='#d9d9d9';sp.append(el('small','',[dia(ini(e)).toLocaleDateString('es',{day:'numeric',month:'short'}),hm(e),'Google Calendar'].filter(Boolean).join(' · ')));r.append(sp);return r}
+const gfilas=d=>gdia(d).map(gfila);
+async function carga(){if(!mcp||!listo)return;const t=++turno,h=new Date(),a=sel<h?sel:h,b=sel>h?sel:h;desde=mas(a,-31);hasta=mas(b,62);$('gs').textContent='Actualizando Google Calendar…';
+try{let l=[],k;for(let i=0;i<5;i++){const x=await gcall('list_events',{startTime:iso(desde)+'T00:00:00',endTime:iso(hasta)+'T23:59:59',pageSize:250,orderBy:'startTime',...(k?{pageToken:k}:{})});l=l.concat(x&&x.events||[]);k=x&&x.nextPageToken;if(!k)break}
+if(t!==turno)return;gev=l.filter(e=>e.status!=='cancelled');
+for(const[id,o]of de('t')){const e=o.g&&!o.r&&gev.find(v=>v.id===o.g);if(e&&(o.f!==ini(e)||(o.h||'')!==hm(e)||o.x!==e.summary))save(id,{...o,f:ini(e),h:hm(e),x:e.summary||o.x})}
+$('gs').textContent='Google Calendar al día · '+new Date().toTimeString().slice(0,5);render()}catch(e){if(t===turno)gfallo(e)}}
+function render(){
+const tv=['hoy','mes','sem'].includes(vista);$('tareas').hidden=$('v').hidden=$('gbar').hidden=!tv;if(tv&&mcp&&(sel<desde||sel>hasta))carga();for(const i of['met','piz'])$(i).hidden=vista!==i;
+$('nav').hidden=vista==='hoy';
+if(vista==='met')return metas();if(vista==='piz')return pizarra();
+const V=$('v');V.replaceChildren();const q=$('q').value.trim().toLowerCase(),hoy=dia(iso(new Date()));
+if(q){V.append(bloque('Resultados',de('t').filter(e=>e[1].x.toLowerCase().includes(q)).map(e=>{let d=dia(e[1].f);if(e[1].r){d=d>hoy?d:hoy;while(!toca(e[1],d))d=mas(d,1)}return fila(e,d,1)}).concat(gev.filter(e=>!ligado(e)&&(e.summary||'').toLowerCase().includes(q)).map(gfila))));return}
+if(vista==='hoy'){const atr=[],prox=[];for(let n=-30;n<=7;n++){if(!n)continue;const d=mas(hoy,n);for(const e of de('t'))if(toca(e[1],d)&&!hecha(e[1],iso(d)))(n<0?atr:prox).push(fila(e,d,1));if(n>0)prox.push(...gfilas(d))}
+const g=el('div','dos'),a=el('div'),b=el('div');a.append(bloque('Para hoy',lista(hoy),'Día libre de pendientes'),bloque('Atrasado',atr,'Estás al día'));b.append(bloque('Próximos 7 días',prox));g.append(a,b);
+V.append(el('h2','',hoy.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})),avance('Avance de hoy',del_dia(hoy).map(e=>hecha(e[1],iso(hoy)))),g)}
+else if(vista==='mes'){const y=sel.getFullYear(),m=sel.getMonth(),G=el('div');G.id='mes';const todo=[];for(const l of'LMMJVSD')G.append(el('b','',l));
+for(let i=(new Date(y,m,1).getDay()+6)%7;i--;)G.append(el('i'));
+for(let n=1;n<=new Date(y,m+1,0).getDate();n++){const d=new Date(y,m,n,12),f=iso(d),t=del_dia(d),k=t.length+gdia(d).length,c=el('div','d'+(f===iso(sel)?' sel':'')+(f===iso(hoy)?' hoy':''));c.append(el('b','',n));if(k)c.append(el('em','',(t.some(e=>e[1].p)?'★ ':'● ')+k));t.forEach(e=>todo.push(hecha(e[1],f)));c.onclick=()=>ir(d);G.append(c)}
+V.append(el('h2','',sel.toLocaleDateString('es',{month:'long',year:'numeric'})),avance('Cumplido en el mes',todo),G,bloque(sel.toLocaleDateString('es',{weekday:'long',day:'numeric'}),lista(sel)))}
+else{const l=mas(sel,-((sel.getDay()+6)%7)),g=el('div','dos');for(let i=0;i<7;i++){const d=mas(l,i);g.append(bloque(d.toLocaleDateString('es',{weekday:'long',day:'numeric'}),lista(d)))}V.append(el('h2','','Semana del '+l.toLocaleDateString('es',{day:'numeric',month:'long'})),g)}}
+const semana=()=>{const d=new Date();return iso(mas(d,-((d.getDay()+6)%7)))};
+const mias=()=>de('g').filter(e=>e[1].s===semana());
+function metas(){const L=$('lm');L.replaceChildren(avance('Metas logradas',mias().map(e=>e[1].ok)),...mias().map(([id,o])=>{const r=el('div','it'+(o.ok?' hecha':''));r.append(check(o.ok,v=>save(id,{...o,ok:v})),el('span','',o.x),borra(id));return r}))}
+function pizarra(){const P=$('pizarra');if(P.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;P.replaceChildren();
+for(const[id,o]of de('n')){const n=el('div','n'),h=el('header','','📌'),x=borra(id),a=el('textarea');x.onpointerdown=e=>e.stopPropagation();
+n.style.left='min('+o.px+'px, calc(100% - 180px))';n.style.top=o.py+'px';a.value=o.x;a.placeholder='Escribe aquí…';a.onchange=()=>save(id,{...items[id],x:a.value});
+h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);const sx=e.clientX-n.offsetLeft,sy=e.clientY-n.offsetTop;
+h.onpointermove=v=>{n.style.left=Math.max(0,Math.min(P.clientWidth-180,v.clientX-sx))+'px';n.style.top=Math.max(0,Math.min(P.clientHeight-170,v.clientY-sy))+'px'};
+h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null;save(id,{...items[id],px:n.offsetLeft,py:n.offsetTop})}};
+h.append(x);n.append(h,a);P.append(n)}}
+function ir(d){sel=d;$('fecha').value=iso(d);render()}
+$('add').onclick=()=>{const x=$('txt').value.trim(),f=$('fecha').value;if(!x||!f||!listo)return;$('txt').value='';sel=dia(f);const id=nuevo();save(id,{k:'t',x,f,h:$('hora').value,t:$('tema').value,r:$('rep').value,p:urg,ok:false});if(mcp)envia(id);urg=false;$('urg').className='';$('rep').value=$('hora').value=''};
+$('urg').onclick=()=>{urg=!urg;$('urg').className=urg?'on':''};
+$('addm').onclick=()=>{const x=$('meta').value.trim();if(!x||!listo||mias().length>=3)return;$('meta').value='';save(nuevo(),{k:'g',x,s:semana(),ok:false})};
+$('nn').onclick=()=>{const n=de('n').length;save(nuevo(),{k:'n',x:'',px:16+(n%5)*60,py:16+(n%6)*60})};
+$('q').oninput=render;$('gr').onclick=carga;document.addEventListener('visibilitychange',()=>{if(!document.hidden)carga()});
+async function google(){mcp=window.claude?await claude.use('mcp'):null;if(mcp)carga();else $('gs').textContent='Google Calendar: pendiente de conectar en esta app.'}
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;vista=v;$('tabs').querySelectorAll('button').forEach(b=>b.className=b===e.target?'on':'');render()};
+const mover=s=>ir(vista==='mes'?new Date(sel.getFullYear(),sel.getMonth()+s,1,12):mas(sel,7*s));
+$('ant').onclick=()=>mover(-1);$('sig').onclick=()=>mover(1);$('hoyb').onclick=()=>ir(dia(iso(new Date())));
+ir(sel);
+function soloAqui(){col=null;items=local();listo=true;$('estado').textContent='Guardado solo en este dispositivo.';render();google()}
+(async()=>{try{const db=window.claude&&await claude.use('db'),u=db&&await claude.use('user'),id=u&&await u.id();if(!id)return soloAqui();
+col=db.collection('data/users/'+id);
+let ya=false;col.onSnapshot(s=>{items={};for(const d of s.docs)items[d.id]={...d.data()};listo=true;$('estado').textContent='';render();if(!ya&&!s.metadata.fromCache){ya=true;google()}},()=>$('estado').textContent='⚠️ No se pudieron cargar tus datos. Recarga la página.')
+}catch(e){soloAqui()}})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

@@ -31,11 +31,12 @@ input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--ac)}
 @media(min-width:700px){.panel{grid-template-columns:repeat(4,minmax(0,1fr))}.panel #urg{grid-column:1}.panel #add{grid-column:3/-1}}
 #tabs{gap:12px}#tabs button{min-height:54px;text-align:left}.row{gap:14px;margin:16px 0}.it{gap:14px;padding:14px;margin:10px 0}.it button{margin-left:4px}.dos{gap:28px}h3{margin-top:24px}
 [hidden]{display:none!important}
-</style></head><body><div id="app">
+</style><script src="https://accounts.google.com/gsi/client" async defer></script>
+</head><body><div id="app">
 <nav id="tabs"><h1>PLANIFICADOR</h1><button data-v="hoy" class="on">✦ Hoy</button><button data-v="mes">Mes</button><button data-v="sem">Semana</button><button data-v="met">Metas</button><button data-v="piz">Pizarra</button></nav>
 <main><div id="estado">Cargando…</div>
 <section id="tareas">
-<div class="panel"><label class="ancho">Nueva tarea<input type="text" id="txt" placeholder="¿Qué hay que hacer?"></label><label>Fecha<input type="date" id="fecha"></label><label>Hora<input type="time" id="hora"></label><label>Tema<select id="tema"><option>Compras<option>Proveedores<option>Pagos<option>Trabajo<option>Personal</select></label><label>Repetir<select id="rep"><option value="">Una vez<option value="w">Cada semana<option value="m">Cada mes</select></label><button id="urg">★ Urgente</button><button id="add" class="on">+ Agregar tarea</button></div>
+<div class="panel"><label class="ancho">Nueva tarea<input type="text" id="txt" placeholder="¿Qué hay que hacer?"></label><label>Fecha<input type="date" id="fecha"></label><label>Hora<input type="time" id="hora"></label><label>Tema<select id="tema"><option>Clientes<option>Asesorías<option>Declaraciones<option>Contenido<option>Pagos<option>Trabajo<option>Personal</select></label><label>Repetir<select id="rep"><option value="">Una vez<option value="w">Cada semana<option value="m">Cada mes</select></label><button id="urg">★ Urgente</button><button id="add" class="on">+ Agregar tarea</button></div>
 <div class="row"><input type="text" id="q" placeholder="🔍 Buscar tarea"></div>
 <div class="row" id="nav"><button id="ant">◀</button><button id="hoyb">Hoy</button><button id="sig">▶</button></div></section>
 <div class="row" id="gbar"><small id="gs">Conectando con Google Calendar…</small><button id="gr">↻ Actualizar</button></div>
@@ -111,16 +112,32 @@ $('add').onclick=()=>{const x=$('txt').value.trim(),f=$('fecha').value;if(!x||!f
 $('urg').onclick=()=>{urg=!urg;$('urg').className=urg?'on':''};
 $('addm').onclick=()=>{const x=$('meta').value.trim();if(!x||!listo||mias().length>=3)return;$('meta').value='';save(nuevo(),{k:'g',x,s:semana(),ok:false})};
 $('nn').onclick=()=>{const n=de('n').length;save(nuevo(),{k:'n',x:'',px:16+(n%5)*60,py:16+(n%6)*60})};
-$('q').oninput=render;$('gr').onclick=carga;document.addEventListener('visibilitychange',()=>{if(!document.hidden)carga()});
-async function google(){mcp=window.claude?await claude.use('mcp'):null;if(mcp)carga();else $('gs').textContent='Google Calendar: pendiente de conectar en esta app.'}
+$('q').oninput=render;$('gr').onclick=conecta;document.addEventListener('visibilitychange',()=>{if(!document.hidden)carga()});
+const CID='979977311418-scq0iqa6jpbuq4a6opuda4j0cpssqi9j.apps.googleusercontent.com',API='https://www.googleapis.com/calendar/v3/calendars/primary/events';
+let token=null,vence=0,cliente=null;
+function desconecta(m){mcp=null;token=null;try{localStorage.removeItem('gtok')}catch(e){}$('gr').textContent='Conectar Google Calendar';$('gs').textContent=m;render()}
+async function pide(url,method,body){if(!token||Date.now()>vence){desconecta('La sesión de Google venció. Toca Conectar.');throw{code:'sesión vencida'}}
+const x=await fetch(url,{method:method||'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+if(x.status===401){desconecta('La sesión de Google venció. Toca Conectar.')}if(!x.ok)throw{code:x.status};return x.status===204?{}:x.json()}
+function cuerpo(a){const t=v=>a.allDay?{date:v.slice(0,10),dateTime:null}:{dateTime:v,timeZone:a.timeZone,date:null};return{...(a.summary!=null?{summary:a.summary}:{}),start:t(a.startTime),end:t(a.endTime),...(a.recurrenceData?{recurrence:a.recurrenceData}:{})}}
+const puente={async callTool(_,t,a){let p;const uno=()=>API+'/'+encodeURIComponent(a.eventId)+'?sendUpdates=none';
+if(t==='list_events'){const q=new URLSearchParams({timeMin:new Date(a.startTime).toISOString(),timeMax:new Date(a.endTime).toISOString(),singleEvents:true,orderBy:'startTime',maxResults:a.pageSize});if(a.pageToken)q.set('pageToken',a.pageToken);const x=await pide(API+'?'+q);p={events:x.items||[],nextPageToken:x.nextPageToken}}
+else if(t==='create_event')p=await pide(API+'?sendUpdates=none','POST',cuerpo(a));
+else if(t==='update_event')p=await pide(uno(),'PATCH',cuerpo(a));
+else p=await pide(uno(),'DELETE');return{payload:p}}};
+function entra(){mcp=puente;$('gr').textContent='↻ Actualizar';render();carga()}
+function conecta(){if(mcp)return carga();if(!window.google||!google.accounts){$('gs').textContent='No cargó Google. Revisa el internet y vuelve a abrir la app.';return}
+cliente=cliente||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/calendar.events',callback:x=>{if(!x.access_token){$('gs').textContent='Google no dio el permiso.';return}token=x.access_token;vence=Date.now()+(x.expires_in-60)*1000;try{localStorage.setItem('gtok',JSON.stringify({token,vence}))}catch(e){}entra()},error_callback:()=>$('gs').textContent='No se completó la conexión con Google.'});
+cliente.requestAccessToken()}
+function arrancaGoogle(){try{const g=JSON.parse(localStorage.getItem('gtok'));if(g&&g.vence>Date.now()){token=g.token;vence=g.vence;return entra()}}catch(e){}desconecta('Toca Conectar para ver tu Google Calendar.')}
 $('tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;vista=v;$('tabs').querySelectorAll('button').forEach(b=>b.className=b===e.target?'on':'');render()};
 const mover=s=>ir(vista==='mes'?new Date(sel.getFullYear(),sel.getMonth()+s,1,12):mas(sel,7*s));
 $('ant').onclick=()=>mover(-1);$('sig').onclick=()=>mover(1);$('hoyb').onclick=()=>ir(dia(iso(new Date())));
 ir(sel);
-function soloAqui(){col=null;items=local();listo=true;$('estado').textContent='Guardado solo en este dispositivo.';render();google()}
+function soloAqui(){col=null;items=local();listo=true;$('estado').textContent='Guardado solo en este dispositivo.';render();arrancaGoogle()}
 (async()=>{try{const db=window.claude&&await claude.use('db'),u=db&&await claude.use('user'),id=u&&await u.id();if(!id)return soloAqui();
 col=db.collection('data/users/'+id);
-let ya=false;col.onSnapshot(s=>{items={};for(const d of s.docs)items[d.id]={...d.data()};listo=true;$('estado').textContent='';render();if(!ya&&!s.metadata.fromCache){ya=true;google()}},()=>$('estado').textContent='⚠️ No se pudieron cargar tus datos. Recarga la página.')
+let ya=false;col.onSnapshot(s=>{items={};for(const d of s.docs)items[d.id]={...d.data()};listo=true;$('estado').textContent='';render();if(!ya&&!s.metadata.fromCache){ya=true;arrancaGoogle()}},()=>$('estado').textContent='⚠️ No se pudieron cargar tus datos. Recarga la página.')
 }catch(e){soloAqui()}})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

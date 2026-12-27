@@ -30,19 +30,20 @@ input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--ac)}
 .panel{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:#111;border:1px solid var(--ln);border-radius:18px;padding:18px;margin:8px 0 20px}.panel .ancho{grid-column:1/-1}.panel label{display:grid;gap:6px;font-size:13px;color:var(--soft)}.panel input,.panel select{width:100%;min-width:0;min-height:52px}.panel button{min-height:52px}
 @media(min-width:700px){.panel{grid-template-columns:repeat(4,minmax(0,1fr))}.panel #urg{grid-column:1}.panel #add{grid-column:3/-1}}
 #tabs{gap:12px}#tabs button{min-height:54px;text-align:left}.row{gap:14px;margin:16px 0}.it{gap:14px;padding:14px;margin:10px 0}.it button{margin-left:4px}.dos{gap:28px}h3{margin-top:24px}
+.colores{display:flex;justify-content:space-between;margin-top:4px}.n .colores button{width:28px;height:28px;min-height:28px;border-radius:50%;border:1px solid #0006;padding:0}
 [hidden]{display:none!important}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body><div id="app">
 <nav id="tabs"><h1>PLANIFICADOR</h1><button data-v="hoy" class="on">✦ Hoy</button><button data-v="mes">Mes</button><button data-v="sem">Semana</button><button data-v="met">Metas</button><button data-v="piz">Pizarra</button></nav>
 <main><div id="estado">Cargando…</div>
 <section id="tareas">
-<div class="panel"><label class="ancho">Nueva tarea<input type="text" id="txt" placeholder="¿Qué hay que hacer?"></label><label>Fecha<input type="date" id="fecha"></label><label>Hora<input type="time" id="hora"></label><label>Tema<select id="tema"><option>Clientes<option>Asesorías<option>Declaraciones<option>Contenido<option>Pagos<option>Trabajo<option>Personal</select></label><label>Repetir<select id="rep"><option value="">Una vez<option value="w">Cada semana<option value="m">Cada mes</select></label><button id="urg">★ Urgente</button><button id="add" class="on">+ Agregar tarea</button></div>
+<div class="panel"><label class="ancho">Nueva tarea<input type="text" id="txt" placeholder="¿Qué hay que hacer?"></label><label>Fecha<input type="date" id="fecha"></label><label>Hora<input type="time" id="hora"></label><label>Tema<select id="tema"><option>Clientes<option>Asesorías<option>Declaraciones<option>Contenido<option>Pagos<option>Trabajo<option>Personal</select></label><label>Repetir<select id="rep"><option value="">Una vez<option value="w">Cada semana<option value="m">Cada mes</select></label><button id="urg">★ Urgente</button><button id="add" class="on">+ Agregar tarea</button><button id="canc" class="ancho" hidden>Cancelar edición</button></div>
 <div class="row"><input type="text" id="q" placeholder="🔍 Buscar tarea"></div>
 <div class="row" id="nav"><button id="ant">◀</button><button id="hoyb">Hoy</button><button id="sig">▶</button></div></section>
 <div class="row" id="gbar"><small id="gs">Conectando con Google Calendar…</small><button id="gr">↻ Actualizar</button></div>
 <section id="v"></section>
 <section id="met" hidden><h2>Metas de esta semana</h2><div class="row"><input type="text" id="meta" placeholder="Una meta (máximo 3)"><button id="addm" class="on">Agregar</button></div><div id="lm"></div></section>
-<section id="piz" hidden><div class="row"><button id="nn" class="on">+ Nota</button></div><div id="pizarra"></div></section>
+<section id="piz" hidden><div class="row"><button id="nn" class="on">+ Nota</button><button id="lapiz">✏️ Escribir a mano</button><button id="conv" hidden>📌 Convertir en nota</button><button id="limp" hidden>Borrar trazo</button></div><small>Toca un espacio libre del corcho para escribir una nota ahí.</small><div id="pizarra"></div></section>
 </main></div><script>
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),dia=s=>new Date(s+'T12:00'),mas=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
 let items={},col=null,vista='hoy',sel=dia(iso(new Date())),listo=false,urg=false;
@@ -63,7 +64,7 @@ s.append(el('small','',[verFecha&&d.toLocaleDateString('es',{day:'numeric',month
 r.append(check(ok,v=>save(id,o.r?{...o,dn:{...o.dn,[f]:v}}:{...o,ok:v})),s);
 if(!o.r&&!ok)r.append(btn('↷ Día sig.',()=>{const n={...o,f:iso(mas(d,1))};save(id,n);if(n.g)gcall('update_event',{eventId:n.g,...cuando(n),notificationLevel:'NONE'}).catch(gfallo)}));
 if(mcp&&!o.g&&!ok){const b=btn('↥ Google',()=>{b.disabled=true;envia(id)});r.append(b)}
-r.append(borra(id));return r}
+r.append(btn('✎ Editar',()=>edita(id)),borra(id));return r}
 function bloque(t,filas,vacio){const b=el('div');b.append(el('h3','',t),...filas);if(!filas.length)b.append(el('small','',vacio||'Nada por aquí'));return b}
 function avance(t,pares){const n=pares.filter(x=>x).length,p=pares.length?Math.round(100*n/pares.length):0,b=el('div'),bar=el('div','bar'),i=el('i');i.style.width=p+'%';bar.append(i);b.append(el('p','',t+': '+n+' de '+pares.length+' ('+p+'%)'),bar);return b}
 const lista=d=>[...del_dia(d).map(e=>fila(e,d)),...gfilas(d)];
@@ -81,7 +82,7 @@ const gfilas=d=>gdia(d).map(gfila);
 async function carga(){if(!mcp||!listo)return;const t=++turno,h=new Date(),a=sel<h?sel:h,b=sel>h?sel:h;desde=mas(a,-31);hasta=mas(b,62);$('gs').textContent='Actualizando Google Calendar…';
 try{let l=[],k;for(let i=0;i<5;i++){const x=await gcall('list_events',{startTime:iso(desde)+'T00:00:00',endTime:iso(hasta)+'T23:59:59',pageSize:250,orderBy:'startTime',...(k?{pageToken:k}:{})});l=l.concat(x&&x.events||[]);k=x&&x.nextPageToken;if(!k)break}
 if(t!==turno)return;gev=l.filter(e=>e.status!=='cancelled');
-for(const[id,o]of de('t')){const e=o.g&&!o.r&&gev.find(v=>v.id===o.g);if(e&&(o.f!==ini(e)||(o.h||'')!==hm(e)||o.x!==e.summary))save(id,{...o,f:ini(e),h:hm(e),x:e.summary||o.x})}
+for(const[id,o]of de('t')){if(o.pend){sube(id);continue}const e=o.g&&!o.r&&gev.find(v=>v.id===o.g);if(e&&(o.f!==ini(e)||(o.h||'')!==hm(e)||o.x!==e.summary))save(id,{...o,f:ini(e),h:hm(e),x:e.summary||o.x})}
 $('gs').textContent='Google Calendar al día · '+new Date().toTimeString().slice(0,5);render()}catch(e){if(t===turno)gfallo(e)}}
 function render(){
 const tv=['hoy','mes','sem'].includes(vista);$('tareas').hidden=$('v').hidden=$('gbar').hidden=!tv;if(tv&&mcp&&(sel<desde||sel>hasta))carga();for(const i of['met','piz'])$(i).hidden=vista!==i;
@@ -100,18 +101,39 @@ else{const l=mas(sel,-((sel.getDay()+6)%7)),g=el('div','dos');for(let i=0;i<7;i+
 const semana=()=>{const d=new Date();return iso(mas(d,-((d.getDay()+6)%7)))};
 const mias=()=>de('g').filter(e=>e[1].s===semana());
 function metas(){const L=$('lm');L.replaceChildren(avance('Metas logradas',mias().map(e=>e[1].ok)),...mias().map(([id,o])=>{const r=el('div','it'+(o.ok?' hecha':''));r.append(check(o.ok,v=>save(id,{...o,ok:v})),el('span','',o.x),borra(id));return r}))}
-function pizarra(){const P=$('pizarra');if(P.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;P.replaceChildren();
-for(const[id,o]of de('n')){const n=el('div','n'),h=el('header','','📌'),x=borra(id),a=el('textarea');x.onpointerdown=e=>e.stopPropagation();
-n.style.left='min('+o.px+'px, calc(100% - 180px))';n.style.top=o.py+'px';a.value=o.x;a.placeholder='Escribe aquí…';a.onchange=()=>save(id,{...items[id],x:a.value});
+const COL=['#f3e6c8','#ffe66d','#ffb3c1','#b5ead7','#bde0fe'];let dib=false,trazos=[];
+const NS='http://www.w3.org/2000/svg';
+function dibujo(o){const v=document.createElementNS(NS,'svg');v.setAttribute('viewBox','0 0 '+o.w+' '+o.h);v.style.cssText='width:100%;height:120px';for(const t of o.s){const l=document.createElementNS(NS,'polyline');for(const[k,val]of[['points',t],['fill','none'],['stroke','#111'],['stroke-width',Math.max(2.5,o.w/90)],['stroke-linecap','round'],['stroke-linejoin','round']])l.setAttribute(k,val);v.append(l)}return v}
+function nota(extra){const n=de('n').length;save(nuevo(),{k:'n',x:'',c:COL[0],px:16+(n%5)*60,py:16+(n%6)*60,...extra})}
+function pizarra(){const P=$('pizarra');if(dib&&P.querySelector('canvas'))return;if(document.activeElement.tagName==='TEXTAREA'&&P.contains(document.activeElement))return;P.replaceChildren();
+for(const[id,o]of de('n')){const n=el('div','n'),h=el('header','','📌'),x=borra(id),pie=el('div','colores');x.onpointerdown=e=>e.stopPropagation();
+n.style.left='min('+o.px+'px, calc(100% - 180px))';n.style.top=o.py+'px';n.style.background=o.c||COL[0];let cuerpo;
+if(o.s)cuerpo=dibujo(o);else{cuerpo=el('textarea');cuerpo.value=o.x;cuerpo.placeholder='Escribe aquí…';cuerpo.onchange=()=>save(id,{...items[id],x:cuerpo.value})}
+for(const c of COL){const b=btn('',()=>{n.style.background=c;const t=n.querySelector('textarea');save(id,{...items[id],c,...(t?{x:t.value}:{})})});b.style.background=c;b.setAttribute('aria-label','Cambiar color');pie.append(b)}
 h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);const sx=e.clientX-n.offsetLeft,sy=e.clientY-n.offsetTop;
-h.onpointermove=v=>{n.style.left=Math.max(0,Math.min(P.clientWidth-180,v.clientX-sx))+'px';n.style.top=Math.max(0,Math.min(P.clientHeight-170,v.clientY-sy))+'px'};
+h.onpointermove=v=>{n.style.left=Math.max(0,Math.min(P.clientWidth-180,v.clientX-sx))+'px';n.style.top=Math.max(0,Math.min(P.clientHeight-190,v.clientY-sy))+'px'};
 h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null;save(id,{...items[id],px:n.offsetLeft,py:n.offsetTop})}};
-h.append(x);n.append(h,a);P.append(n)}}
+h.append(x);n.append(h,cuerpo,pie);P.append(n)}
+if(dib)lienzo(P)}
+function lienzo(P){const c=el('canvas');c.width=P.clientWidth;c.height=P.clientHeight;c.style.cssText='position:absolute;inset:0;z-index:5;touch-action:none';P.append(c);const g=c.getContext('2d');g.lineWidth=3;g.lineCap=g.lineJoin='round';
+const linea=t=>{g.beginPath();t.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()};trazos.forEach(linea);let t=null;
+const pt=e=>{const b=c.getBoundingClientRect();return[Math.round(e.clientX-b.left),Math.round(e.clientY-b.top)]};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);t=[pt(e)];trazos.push(t)};c.onpointermove=e=>{if(t){t.push(pt(e));linea(t.slice(-2))}};c.onpointerup=c.onpointercancel=()=>t=null}
+function modo(v){dib=v;trazos=[];$('lapiz').textContent=v?'✕ Salir de escritura':'✏️ Escribir a mano';$('conv').hidden=$('limp').hidden=!v;$('pizarra').replaceChildren();pizarra()}
+$('lapiz').onclick=()=>modo(!dib);$('limp').onclick=()=>modo(true);
+$('conv').onclick=()=>{const q=trazos.flat();if(!q.length||!listo)return;const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]),x0=Math.min(...xs)-8,y0=Math.min(...ys)-8;
+const o={w:Math.max(...xs)-x0+8,h:Math.max(...ys)-y0+8,s:trazos.map(t=>(t.length<2?[t[0],t[0]]:t).map(v=>(v[0]-x0)+','+(v[1]-y0)).join(' ')),px:Math.max(0,Math.min(x0,$('pizarra').clientWidth-180)),py:Math.max(0,Math.min(y0,$('pizarra').clientHeight-190))};modo(false);nota(o)};
+$('pizarra').onclick=e=>{if(dib||e.target!==$('pizarra')||!listo)return;const b=e.target.getBoundingClientRect();document.activeElement.blur();nota({px:Math.max(0,Math.min(e.clientX-b.left-90,b.width-200)),py:Math.max(0,Math.min(e.clientY-b.top-20,b.height-200))})};
 function ir(d){sel=d;$('fecha').value=iso(d);render()}
-$('add').onclick=()=>{const x=$('txt').value.trim(),f=$('fecha').value;if(!x||!f||!listo)return;$('txt').value='';sel=dia(f);const id=nuevo();save(id,{k:'t',x,f,h:$('hora').value,t:$('tema').value,r:$('rep').value,p:urg,ok:false});if(mcp)envia(id);urg=false;$('urg').className='';$('rep').value=$('hora').value=''};
+let edit=null;
+function limpia(){edit=null;urg=false;$('urg').className='';$('txt').value=$('rep').value=$('hora').value='';$('add').textContent='+ Agregar tarea';$('canc').hidden=true}
+function edita(id){const o=items[id];edit=id;$('txt').value=o.x;$('fecha').value=o.f;$('hora').value=o.h||'';if(![...$('tema').options].some(v=>v.value===o.t))$('tema').add(new Option(o.t));$('tema').value=o.t;$('rep').value=o.r||'';urg=!!o.p;$('urg').className=urg?'on':'';$('add').textContent='✓ Guardar cambios';$('canc').hidden=false;$('txt').scrollIntoView({block:'center'});$('txt').focus()}
+async function sube(id){const o=items[id];if(!o||!o.g)return;try{await gcall('update_event',{eventId:o.g,summary:o.x,...cuando(o),recurrenceData:o.r?regla(o):[]});if(items[id])save(id,{...items[id],pend:false})}catch(e){gfallo(e)}}
+$('add').onclick=()=>{const x=$('txt').value.trim(),f=$('fecha').value;if(!x||!f||!listo)return;const id=edit&&items[edit]?edit:nuevo(),a=items[id]||{ok:false};const o={...a,k:'t',x,f,h:$('hora').value,t:$('tema').value,r:$('rep').value,p:urg,pend:!!a.g};limpia();sel=dia(f);save(id,o);if(o.g)sube(id);else if(mcp&&!a.k)envia(id)};
+$('canc').onclick=limpia;
 $('urg').onclick=()=>{urg=!urg;$('urg').className=urg?'on':''};
 $('addm').onclick=()=>{const x=$('meta').value.trim();if(!x||!listo||mias().length>=3)return;$('meta').value='';save(nuevo(),{k:'g',x,s:semana(),ok:false})};
-$('nn').onclick=()=>{const n=de('n').length;save(nuevo(),{k:'n',x:'',px:16+(n%5)*60,py:16+(n%6)*60})};
+$('nn').onclick=()=>{if(listo)nota()};
 $('q').oninput=render;$('gr').onclick=conecta;document.addEventListener('visibilitychange',()=>{if(!document.hidden)carga()});
 const CID='979977311418-scq0iqa6jpbuq4a6opuda4j0cpssqi9j.apps.googleusercontent.com',API='https://www.googleapis.com/calendar/v3/calendars/primary/events';
 let token=null,vence=0,cliente=null;
